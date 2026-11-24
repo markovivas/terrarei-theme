@@ -36,6 +36,13 @@ get_header();
                         }
                         ?>
                         <h1 class="entry-title"><?php the_title(); ?></h1>
+
+                        <?php if ( has_excerpt() ) : ?>
+                            <div class="entry-lead">
+                                <?php the_excerpt(); ?>
+                            </div>
+                        <?php endif; ?>
+
                         <?php terradorei_post_meta(); ?>
                     </header><!-- .entry-header -->
 
