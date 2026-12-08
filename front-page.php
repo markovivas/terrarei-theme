@@ -14,7 +14,7 @@ $displayed_posts = array();
 <main id="primary" class="site-main news-portal-home">
 
     <!-- ======================================================================
-         BANNER 1: TOPO / LEADERBOARD (PUBLICIDADE)
+         BANNER 1: TOPO / LEADERBOARD 970x150 (PUBLICIDADE)
          ====================================================================== -->
     <?php terradorei_render_ad_banner('top'); ?>
 
@@ -165,7 +165,7 @@ $displayed_posts = array();
     <?php terradorei_render_quick_access_section(); ?>
 
     <!-- ======================================================================
-         BANNER 2: MEIO DA PÁGINA / BILLBOARD CENTRAL (PUBLICIDADE)
+         BANNER 2: MEIO DA PÁGINA 970x150 (PUBLICIDADE)
          ====================================================================== -->
     <?php terradorei_render_ad_banner('middle'); ?>
 
@@ -285,7 +285,7 @@ $displayed_posts = array();
                     </div>
 
                     <!-- ==================================================================
-                         BANNER 3: BARRA LATERAL (PUBLICIDADE 300x250)
+                         BANNER 3: BARRA LATERAL 1 (PUBLICIDADE 300x300)
                          ================================================================== -->
                     <?php terradorei_render_ad_banner('sidebar'); ?>
 
@@ -294,11 +294,21 @@ $displayed_posts = array();
                         <?php dynamic_sidebar('sidebar-1'); ?>
                     <?php endif; ?>
 
+                    <!-- ==================================================================
+                         BANNER 4: BARRA LATERAL 2 (PUBLICIDADE 300x300)
+                         ================================================================== -->
+                    <?php terradorei_render_ad_banner('sidebar_2'); ?>
+
                 </aside>
 
             </div>
         </div>
     </section>
+
+    <!-- ==================================================================
+         BANNER 5: INFERIOR DA HOME 970x150 (PUBLICIDADE)
+         ================================================================== -->
+    <?php terradorei_render_ad_banner('bottom'); ?>
 
 </main><!-- #main -->
 

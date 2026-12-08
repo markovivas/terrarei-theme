@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Definição de constantes do tema
-define('TERRADOREI_VERSION', '1.0.0');
+define('TERRADOREI_VERSION', '1.1.0');
 define('TERRADOREI_TEMPLATE_DIR', get_template_directory());
 define('TERRADOREI_TEMPLATE_URI', get_template_directory_uri());
 
@@ -76,8 +76,11 @@ add_action('after_setup_theme', 'terradorei_setup');
 
 // Enfileirar scripts e estilos
 function terradorei_scripts() {
+    $style_path    = get_stylesheet_directory() . '/style.css';
+    $style_version = file_exists($style_path) ? (string) filemtime($style_path) : TERRADOREI_VERSION;
+
     // Estilo principal
-    wp_enqueue_style('terradorei-style', get_stylesheet_uri(), array(), TERRADOREI_VERSION);
+    wp_enqueue_style('terradorei-style', get_stylesheet_uri(), array(), $style_version);
     
     // Google Fonts
     wp_enqueue_style('terradorei-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap', array(), null);
@@ -285,195 +288,157 @@ function terradorei_customize_register( $wp_customize ) {
     // =========================================================================
     $wp_customize->add_section('terradorei_advertising_section', array(
         'title'       => __('Banners de Publicidade (Home)', 'terradorei'),
-        'description' => __('Gerencie os 3 espaços de publicidade e anúncios da página inicial.', 'terradorei'),
+        'description' => __('Gerencie os 5 espaços de publicidade da página inicial (3 banners 970x150 e 2 laterais 300x300).', 'terradorei'),
         'priority'    => 36,
     ));
 
-    // --- BANNER 1: TOPO (Leaderboard 970x90) ---
-    $wp_customize->add_setting('ad_top_show', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_top_show', array(
-        'label'   => __('1. Banner Topo: Exibir', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
+    foreach (terradorei_get_ad_slots() as $slot) {
+        $prefix = $slot['prefix'];
+        $label  = $slot['label'];
 
-    $wp_customize->add_setting('ad_top_image', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, 'ad_top_image', array(
-        'label'       => __('1. Banner Topo: Imagem (970x90 ou responsivo)', 'terradorei'),
-        'description' => __('Se vazio, exibe o anúncio elegante padrão do portal.', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-    )));
+        $wp_customize->add_setting("{$prefix}_show", array(
+            'default'           => true,
+            'sanitize_callback' => 'wp_validate_boolean',
+        ));
+        $wp_customize->add_control("{$prefix}_show", array(
+            'label'   => sprintf(__('%s: Exibir', 'terradorei'), $label),
+            'section' => 'terradorei_advertising_section',
+            'type'    => 'checkbox',
+        ));
 
-    $wp_customize->add_setting('ad_top_link', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control('ad_top_link', array(
-        'label'       => __('1. Banner Topo: Link de Destino', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'url',
-    ));
+        $wp_customize->add_setting("{$prefix}_image", array(
+            'default'           => '',
+            'sanitize_callback' => 'esc_url_raw',
+        ));
+        $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, "{$prefix}_image", array(
+            'label'       => sprintf(__('%s: Imagem', 'terradorei'), $label),
+            'description' => $slot['image_desc'],
+            'section'     => 'terradorei_advertising_section',
+        )));
 
-    $wp_customize->add_setting('ad_top_target', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_top_target', array(
-        'label'   => __('1. Banner Topo: Abrir em Nova Aba', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
+        $wp_customize->add_setting("{$prefix}_link", array(
+            'default'           => '',
+            'sanitize_callback' => 'esc_url_raw',
+        ));
+        $wp_customize->add_control("{$prefix}_link", array(
+            'label'   => sprintf(__('%s: Link de Destino', 'terradorei'), $label),
+            'section' => 'terradorei_advertising_section',
+            'type'    => 'url',
+        ));
 
-    $wp_customize->add_setting('ad_top_alt', array(
-        'default'           => __('Espaço Publicitário - Anuncie no Portal Terra do Rei', 'terradorei'),
-        'sanitize_callback' => 'sanitize_text_field',
-    ));
-    $wp_customize->add_control('ad_top_alt', array(
-        'label'   => __('1. Banner Topo: Texto Alternativo (Alt)', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'text',
-    ));
+        $wp_customize->add_setting("{$prefix}_target", array(
+            'default'           => true,
+            'sanitize_callback' => 'wp_validate_boolean',
+        ));
+        $wp_customize->add_control("{$prefix}_target", array(
+            'label'   => sprintf(__('%s: Abrir em Nova Aba', 'terradorei'), $label),
+            'section' => 'terradorei_advertising_section',
+            'type'    => 'checkbox',
+        ));
 
-    $wp_customize->add_setting('ad_top_code', array(
-        'default'           => '',
-        'sanitize_callback' => '',
-    ));
-    $wp_customize->add_control('ad_top_code', array(
-        'label'       => __('1. Banner Topo: Código AdSense / HTML (Opcional)', 'terradorei'),
-        'description' => __('Substitui a imagem se preenchido.', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'textarea',
-    ));
+        $wp_customize->add_setting("{$prefix}_alt", array(
+            'default'           => $slot['default_alt'],
+            'sanitize_callback' => 'sanitize_text_field',
+        ));
+        $wp_customize->add_control("{$prefix}_alt", array(
+            'label'   => sprintf(__('%s: Texto Alternativo (Alt)', 'terradorei'), $label),
+            'section' => 'terradorei_advertising_section',
+            'type'    => 'text',
+        ));
 
-    // --- BANNER 2: MEIO DA PÁGINA (Billboard / Faixa Central) ---
-    $wp_customize->add_setting('ad_middle_show', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_middle_show', array(
-        'label'   => __('2. Banner Meio: Exibir', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
-
-    $wp_customize->add_setting('ad_middle_image', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, 'ad_middle_image', array(
-        'label'       => __('2. Banner Meio: Imagem (Widescreen / Billboard)', 'terradorei'),
-        'description' => __('Se vazio, usa o banner_home.png do tema como padrão.', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-    )));
-
-    $wp_customize->add_setting('ad_middle_link', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control('ad_middle_link', array(
-        'label'       => __('2. Banner Meio: Link de Destino', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'url',
-    ));
-
-    $wp_customize->add_setting('ad_middle_target', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_middle_target', array(
-        'label'   => __('2. Banner Meio: Abrir em Nova Aba', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
-
-    $wp_customize->add_setting('ad_middle_alt', array(
-        'default'           => __('Terra do Rei - Anuncie Conosco', 'terradorei'),
-        'sanitize_callback' => 'sanitize_text_field',
-    ));
-    $wp_customize->add_control('ad_middle_alt', array(
-        'label'   => __('2. Banner Meio: Texto Alternativo (Alt)', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'text',
-    ));
-
-    $wp_customize->add_setting('ad_middle_code', array(
-        'default'           => '',
-        'sanitize_callback' => '',
-    ));
-    $wp_customize->add_control('ad_middle_code', array(
-        'label'       => __('2. Banner Meio: Código AdSense / HTML (Opcional)', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'textarea',
-    ));
-
-    // --- BANNER 3: LATERAL / SIDEBAR (300x250 ou 300x600) ---
-    $wp_customize->add_setting('ad_sidebar_show', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_sidebar_show', array(
-        'label'   => __('3. Banner Lateral: Exibir', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
-
-    $wp_customize->add_setting('ad_sidebar_image', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control(new WP_Customize_Image_Control($wp_customize, 'ad_sidebar_image', array(
-        'label'       => __('3. Banner Lateral: Imagem (300x250 ou 300x600)', 'terradorei'),
-        'description' => __('Se vazio, exibe o card de publicidade lateral.', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-    )));
-
-    $wp_customize->add_setting('ad_sidebar_link', array(
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-    ));
-    $wp_customize->add_control('ad_sidebar_link', array(
-        'label'       => __('3. Banner Lateral: Link de Destino', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'url',
-    ));
-
-    $wp_customize->add_setting('ad_sidebar_target', array(
-        'default'           => true,
-        'sanitize_callback' => 'wp_validate_boolean',
-    ));
-    $wp_customize->add_control('ad_sidebar_target', array(
-        'label'   => __('3. Banner Lateral: Abrir em Nova Aba', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'checkbox',
-    ));
-
-    $wp_customize->add_setting('ad_sidebar_alt', array(
-        'default'           => __('Espaço Publicitário - Anuncie Aqui', 'terradorei'),
-        'sanitize_callback' => 'sanitize_text_field',
-    ));
-    $wp_customize->add_control('ad_sidebar_alt', array(
-        'label'   => __('3. Banner Lateral: Texto Alternativo (Alt)', 'terradorei'),
-        'section' => 'terradorei_advertising_section',
-        'type'    => 'text',
-    ));
-
-    $wp_customize->add_setting('ad_sidebar_code', array(
-        'default'           => '',
-        'sanitize_callback' => '',
-    ));
-    $wp_customize->add_control('ad_sidebar_code', array(
-        'label'       => __('3. Banner Lateral: Código AdSense / HTML (Opcional)', 'terradorei'),
-        'section'     => 'terradorei_advertising_section',
-        'type'        => 'textarea',
-    ));
+        $wp_customize->add_setting("{$prefix}_code", array(
+            'default'           => '',
+            'sanitize_callback' => '',
+        ));
+        $wp_customize->add_control("{$prefix}_code", array(
+            'label'       => sprintf(__('%s: Código AdSense / HTML (Opcional)', 'terradorei'), $label),
+            'description' => __('Substitui a imagem se preenchido.', 'terradorei'),
+            'section'     => 'terradorei_advertising_section',
+            'type'        => 'textarea',
+        ));
+    }
 }
 add_action('customize_register', 'terradorei_customize_register');
+
+/**
+ * Configuração centralizada dos 5 espaços de publicidade da Home.
+ *
+ * @return array
+ */
+function terradorei_get_ad_slots() {
+    return array(
+        'top' => array(
+            'prefix'            => 'ad_top',
+            'label'             => __('1. Banner Topo (970x150)', 'terradorei'),
+            'image_desc'        => __('Tamanho recomendado: 970x150. Se vazio, usa images/banner-padrao-970x150.gif.', 'terradorei'),
+            'default_image'     => 'images/banner-padrao-970x150.gif',
+            'default_alt'       => __('Espaço Publicitário - Anuncie no Portal Terra do Rei', 'terradorei'),
+            'section_class'     => 'ad-banner-section ad-banner-top-section',
+            'format_class'      => 'ad-format-leaderboard',
+            'is_sidebar'        => false,
+            'placeholder_icon'  => 'fas fa-bullhorn',
+            'placeholder_title' => __('Espaço Publicitário Disponível', 'terradorei'),
+            'placeholder_desc'  => __('Destaque sua marca para milhares de leitores diários na região', 'terradorei'),
+            'placeholder_btn'   => __('Anuncie Aqui', 'terradorei'),
+        ),
+        'middle' => array(
+            'prefix'            => 'ad_middle',
+            'label'             => __('2. Banner Meio (970x150)', 'terradorei'),
+            'image_desc'        => __('Tamanho recomendado: 970x150. Se vazio, usa images/banner-padrao-970x150.gif.', 'terradorei'),
+            'default_image'     => 'images/banner-padrao-970x150.gif',
+            'default_alt'       => __('Terra do Rei - Anuncie Conosco', 'terradorei'),
+            'section_class'     => 'ad-banner-section ad-banner-middle-section',
+            'format_class'      => 'ad-format-leaderboard',
+            'is_sidebar'        => false,
+            'placeholder_icon'  => 'fas fa-chart-line',
+            'placeholder_title' => __('Anuncie no Portal Terra do Rei', 'terradorei'),
+            'placeholder_desc'  => __('O portal de notícias mais acessado da nossa cidade e região.', 'terradorei'),
+            'placeholder_btn'   => __('Fale com a Redação', 'terradorei'),
+        ),
+        'bottom' => array(
+            'prefix'            => 'ad_bottom',
+            'label'             => __('3. Banner Inferior (970x150)', 'terradorei'),
+            'image_desc'        => __('Tamanho recomendado: 970x150. Se vazio, usa images/banner-padrao-970x150.gif.', 'terradorei'),
+            'default_image'     => 'images/banner-padrao-970x150.gif',
+            'default_alt'       => __('Espaço Publicitário - Anuncie no Portal Terra do Rei', 'terradorei'),
+            'section_class'     => 'ad-banner-section ad-banner-bottom-section',
+            'format_class'      => 'ad-format-leaderboard',
+            'is_sidebar'        => false,
+            'placeholder_icon'  => 'fas fa-bullhorn',
+            'placeholder_title' => __('Espaço Publicitário Disponível', 'terradorei'),
+            'placeholder_desc'  => __('Destaque sua marca no portal de notícias da região.', 'terradorei'),
+            'placeholder_btn'   => __('Anuncie Aqui', 'terradorei'),
+        ),
+        'sidebar' => array(
+            'prefix'            => 'ad_sidebar',
+            'label'             => __('4. Banner Lateral 1 (300x300)', 'terradorei'),
+            'image_desc'        => __('Tamanho recomendado: 300x300. Se vazio, usa images/banner-padrao-300x300.gif.', 'terradorei'),
+            'default_image'     => 'images/banner-padrao-300x300.gif',
+            'default_alt'       => __('Espaço Publicitário - Anuncie Aqui', 'terradorei'),
+            'section_class'     => '',
+            'format_class'      => 'ad-format-sidebar',
+            'is_sidebar'        => true,
+            'placeholder_icon'  => 'fas fa-store',
+            'placeholder_title' => __('Sua Empresa Aqui', 'terradorei'),
+            'placeholder_desc'  => __('Conquiste novos clientes e fortaleça a presença da sua marca na região.', 'terradorei'),
+            'placeholder_btn'   => __('Anuncie Agora', 'terradorei'),
+        ),
+        'sidebar_2' => array(
+            'prefix'            => 'ad_sidebar_2',
+            'label'             => __('5. Banner Lateral 2 (300x300)', 'terradorei'),
+            'image_desc'        => __('Tamanho recomendado: 300x300. Se vazio, usa images/banner-padrao-300x300.gif.', 'terradorei'),
+            'default_image'     => 'images/banner-padrao-300x300.gif',
+            'default_alt'       => __('Espaço Publicitário - Anuncie Aqui', 'terradorei'),
+            'section_class'     => '',
+            'format_class'      => 'ad-format-sidebar',
+            'is_sidebar'        => true,
+            'placeholder_icon'  => 'fas fa-store',
+            'placeholder_title' => __('Sua Empresa Aqui', 'terradorei'),
+            'placeholder_desc'  => __('Conquiste novos clientes e fortaleça a presença da sua marca na região.', 'terradorei'),
+            'placeholder_btn'   => __('Anuncie Agora', 'terradorei'),
+        ),
+    );
+}
 
 /**
  * Renderiza a seção de Canais da Redação & Serviços na Home
@@ -540,129 +505,85 @@ function terradorei_render_quick_access_section() {
 }
 
 /**
- * Renderiza os Banners de Publicidade da Home (Topo, Meio, Lateral)
+ * Renderiza os Banners de Publicidade da Home (3x 970x150 e 2x 300x300).
  *
- * @param string $position 'top', 'middle', 'sidebar'
+ * @param string $position 'top', 'middle', 'bottom', 'sidebar', 'sidebar_2'
  */
 function terradorei_render_ad_banner($position = 'middle') {
-    $contact_url = home_url('/contato');
-
-    if ($position === 'top') {
-        if (!get_theme_mod('ad_top_show', true)) {
-            return;
-        }
-        $code   = get_theme_mod('ad_top_code', '');
-        $image  = get_theme_mod('ad_top_image', '');
-        $link   = get_theme_mod('ad_top_link', '') ?: $contact_url;
-        $target = get_theme_mod('ad_top_target', true) ? ' target="_blank" rel="noopener noreferrer"' : '';
-        $alt    = get_theme_mod('ad_top_alt', __('Espaço Publicitário - Anuncie no Portal Terra do Rei', 'terradorei'));
-        ?>
-        <div class="ad-banner-section ad-banner-top-section">
-            <div class="container">
-                <div class="ad-banner-container">
-                    <span class="ad-badge"><?php esc_html_e('Publicidade', 'terradorei'); ?></span>
-                    <div class="ad-banner-content ad-format-leaderboard">
-                        <?php if (!empty($code)) : ?>
-                            <div class="ad-custom-code"><?php echo $code; ?></div>
-                        <?php elseif (!empty($image)) : ?>
-                            <a href="<?php echo esc_url($link); ?>" class="ad-banner-link"<?php echo $target; ?>>
-                                <img src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr($alt); ?>" loading="lazy" />
-                            </a>
-                        <?php else : ?>
-                            <a href="<?php echo esc_url($link); ?>" class="ad-placeholder-card"<?php echo $target; ?>>
-                                <div class="ad-placeholder-info">
-                                    <div class="ad-placeholder-icon"><i class="fas fa-bullhorn"></i></div>
-                                    <div>
-                                        <h4 class="ad-placeholder-title"><?php esc_html_e('Espaço Publicitário Disponível', 'terradorei'); ?></h4>
-                                        <p class="ad-placeholder-desc"><?php esc_html_e('Destaque sua marca para milhares de leitores diários na região', 'terradorei'); ?></p>
-                                    </div>
-                                </div>
-                                <span class="ad-placeholder-btn"><?php esc_html_e('Anuncie Aqui', 'terradorei'); ?></span>
-                            </a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <?php
-    } elseif ($position === 'middle') {
-        if (!get_theme_mod('ad_middle_show', true)) {
-            return;
-        }
-        $code   = get_theme_mod('ad_middle_code', '');
-        $image  = get_theme_mod('ad_middle_image', '');
-        
-        // Se nenhuma imagem foi informada, verifica o banner_home.png do tema
-        if (empty($image) && empty($code)) {
-            $banner_file = get_template_directory() . '/banner_home.png';
-            if (file_exists($banner_file)) {
-                $image = get_template_directory_uri() . '/banner_home.png';
-            }
-        }
-        
-        $link   = get_theme_mod('ad_middle_link', '') ?: $contact_url;
-        $target = get_theme_mod('ad_middle_target', true) ? ' target="_blank" rel="noopener noreferrer"' : '';
-        $alt    = get_theme_mod('ad_middle_alt', __('Terra do Rei - Anuncie Conosco', 'terradorei'));
-        ?>
-        <div class="ad-banner-section ad-banner-middle-section">
-            <div class="container">
-                <div class="ad-banner-container">
-                    <span class="ad-badge"><?php esc_html_e('Publicidade', 'terradorei'); ?></span>
-                    <div class="ad-banner-content ad-format-billboard">
-                        <?php if (!empty($code)) : ?>
-                            <div class="ad-custom-code"><?php echo $code; ?></div>
-                        <?php elseif (!empty($image)) : ?>
-                            <a href="<?php echo esc_url($link); ?>" class="ad-banner-link"<?php echo $target; ?>>
-                                <img src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr($alt); ?>" loading="lazy" />
-                            </a>
-                        <?php else : ?>
-                            <a href="<?php echo esc_url($link); ?>" class="ad-placeholder-card"<?php echo $target; ?>>
-                                <div class="ad-placeholder-info">
-                                    <div class="ad-placeholder-icon"><i class="fas fa-chart-line"></i></div>
-                                    <div>
-                                        <h4 class="ad-placeholder-title"><?php esc_html_e('Anuncie no Portal Terra do Rei', 'terradorei'); ?></h4>
-                                        <p class="ad-placeholder-desc"><?php esc_html_e('O portal de notícias mais acessado da nossa cidade e região.', 'terradorei'); ?></p>
-                                    </div>
-                                </div>
-                                <span class="ad-placeholder-btn"><?php esc_html_e('Fale com a Redação', 'terradorei'); ?></span>
-                            </a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <?php
-    } elseif ($position === 'sidebar') {
-        if (!get_theme_mod('ad_sidebar_show', true)) {
-            return;
-        }
-        $code   = get_theme_mod('ad_sidebar_code', '');
-        $image  = get_theme_mod('ad_sidebar_image', '');
-        $link   = get_theme_mod('ad_sidebar_link', '') ?: $contact_url;
-        $target = get_theme_mod('ad_sidebar_target', true) ? ' target="_blank" rel="noopener noreferrer"' : '';
-        $alt    = get_theme_mod('ad_sidebar_alt', __('Espaço Publicitário - Anuncie Aqui', 'terradorei'));
-        ?>
-        <div class="sidebar-widget ad-widget">
-            <span class="ad-badge"><?php esc_html_e('Publicidade', 'terradorei'); ?></span>
-            <div class="ad-banner-content ad-format-sidebar">
-                <?php if (!empty($code)) : ?>
-                    <div class="ad-custom-code"><?php echo $code; ?></div>
-                <?php elseif (!empty($image)) : ?>
-                    <a href="<?php echo esc_url($link); ?>" class="ad-banner-link"<?php echo $target; ?>>
-                        <img src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr($alt); ?>" loading="lazy" />
-                    </a>
-                <?php else : ?>
-                    <a href="<?php echo esc_url($link); ?>" class="ad-placeholder-sidebar"<?php echo $target; ?>>
-                        <div class="ad-placeholder-icon"><i class="fas fa-store"></i></div>
-                        <h4 class="ad-placeholder-title"><?php esc_html_e('Sua Empresa Aqui', 'terradorei'); ?></h4>
-                        <p class="ad-placeholder-desc"><?php esc_html_e('Conquiste novos clientes e fortaleça a presença da sua marca na região.', 'terradorei'); ?></p>
-                        <span class="ad-placeholder-btn"><?php esc_html_e('Anuncie Agora', 'terradorei'); ?></span>
-                    </a>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php
+    $slots = terradorei_get_ad_slots();
+    if (!isset($slots[$position])) {
+        return;
     }
+
+    $slot   = $slots[$position];
+    $prefix = $slot['prefix'];
+
+    if (!get_theme_mod("{$prefix}_show", true)) {
+        return;
+    }
+
+    $contact_url = home_url('/contato');
+    $code        = get_theme_mod("{$prefix}_code", '');
+    $image       = get_theme_mod("{$prefix}_image", '');
+
+    // Se nenhuma imagem ou código customizado foi informado, usa o banner padrão em /images
+    if (empty($image) && empty($code) && !empty($slot['default_image'])) {
+        $relative_path = ltrim($slot['default_image'], '/');
+        if (file_exists(get_template_directory() . '/' . $relative_path)) {
+            $image = get_template_directory_uri() . '/' . $relative_path;
+        }
+    }
+
+    $link   = get_theme_mod("{$prefix}_link", '') ?: $contact_url;
+    $target = get_theme_mod("{$prefix}_target", true) ? ' target="_blank" rel="noopener noreferrer"' : '';
+    $alt    = get_theme_mod("{$prefix}_alt", $slot['default_alt']);
+
+    ob_start();
+    ?>
+    <span class="ad-badge"><?php esc_html_e('Publicidade', 'terradorei'); ?></span>
+    <div class="ad-banner-content <?php echo esc_attr($slot['format_class']); ?>">
+        <?php if (!empty($code)) : ?>
+            <div class="ad-custom-code"><?php echo $code; ?></div>
+        <?php elseif (!empty($image)) : ?>
+            <a href="<?php echo esc_url($link); ?>" class="ad-banner-link"<?php echo $target; ?>>
+                <img src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr($alt); ?>" loading="lazy" />
+            </a>
+        <?php elseif ($slot['is_sidebar']) : ?>
+            <a href="<?php echo esc_url($link); ?>" class="ad-placeholder-sidebar"<?php echo $target; ?>>
+                <div class="ad-placeholder-icon"><i class="<?php echo esc_attr($slot['placeholder_icon']); ?>"></i></div>
+                <h4 class="ad-placeholder-title"><?php echo esc_html($slot['placeholder_title']); ?></h4>
+                <p class="ad-placeholder-desc"><?php echo esc_html($slot['placeholder_desc']); ?></p>
+                <span class="ad-placeholder-btn"><?php echo esc_html($slot['placeholder_btn']); ?></span>
+            </a>
+        <?php else : ?>
+            <a href="<?php echo esc_url($link); ?>" class="ad-placeholder-card"<?php echo $target; ?>>
+                <div class="ad-placeholder-info">
+                    <div class="ad-placeholder-icon"><i class="<?php echo esc_attr($slot['placeholder_icon']); ?>"></i></div>
+                    <div>
+                        <h4 class="ad-placeholder-title"><?php echo esc_html($slot['placeholder_title']); ?></h4>
+                        <p class="ad-placeholder-desc"><?php echo esc_html($slot['placeholder_desc']); ?></p>
+                    </div>
+                </div>
+                <span class="ad-placeholder-btn"><?php echo esc_html($slot['placeholder_btn']); ?></span>
+            </a>
+        <?php endif; ?>
+    </div>
+    <?php
+    $inner_html = ob_get_clean();
+
+    if ($slot['is_sidebar']) : ?>
+        <div class="sidebar-widget ad-widget">
+            <?php echo $inner_html; ?>
+        </div>
+    <?php else : ?>
+        <div class="<?php echo esc_attr($slot['section_class']); ?>">
+            <div class="container">
+                <div class="ad-banner-container">
+                    <?php echo $inner_html; ?>
+                </div>
+            </div>
+        </div>
+    <?php endif;
 }
 
 /**

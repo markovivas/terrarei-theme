@@ -2583,6 +2583,12 @@ p {
     border-bottom: 1px solid var(--cinza-borda);
 }
 
+.ad-banner-bottom-section {
+    padding: var(--spacing-xl) 0 0;
+    background: var(--cinza-claro);
+    border-top: 1px solid var(--cinza-borda);
+}
+
 .ad-banner-container {
     display: flex;
     flex-direction: column;
@@ -2632,28 +2638,20 @@ p {
 }
 
 /* Formatos de Banners */
-/* 1. Topo / Leaderboard */
-.ad-format-leaderboard {
+/* 1. Topo, Meio e Inferior (970x150) */
+.ad-format-leaderboard,
+.ad-format-billboard {
     max-width: 970px;
     margin: 0 auto;
 }
 
-.ad-format-leaderboard .ad-banner-link img {
-    max-height: 120px;
-}
-
-/* 2. Meio / Billboard */
-.ad-format-billboard {
-    max-width: 1140px;
-    margin: 0 auto;
-}
-
+.ad-format-leaderboard .ad-banner-link img,
 .ad-format-billboard .ad-banner-link img {
-    max-height: 280px;
+    height: auto;
     object-position: center;
 }
 
-/* 3. Lateral / Sidebar */
+/* 2. Lateral / Sidebar (300x300) */
 .ad-widget {
     padding: var(--spacing-md);
     background: var(--branco);
@@ -2667,7 +2665,13 @@ p {
     width: 100%;
 }
 
+.ad-format-sidebar .ad-banner-link {
+    max-width: 300px;
+    margin: 0 auto;
+}
+
 .ad-format-sidebar .ad-banner-link img {
+    height: auto;
     max-height: 600px;
 }
 
